@@ -2,18 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Skill, SourcePlatform } from "@/lib/types";
+import { Skill } from "@/lib/types";
+import { getSkillSourcePresentation } from "@/lib/source-utils";
 
-const PLATFORM_CONFIG: Record<SourcePlatform, { label: string; color: string; bg: string }> = {
-  github:      { label: "开源平台", color: "#8b949e", bg: "rgba(139,148,158,0.1)" },
-  npm:         { label: "开源平台", color: "#8b949e", bg: "rgba(139,148,158,0.1)" },
-  pypi:        { label: "开源平台", color: "#8b949e", bg: "rgba(139,148,158,0.1)" },
-  huggingface: { label: "开源平台", color: "#8b949e", bg: "rgba(139,148,158,0.1)" },
-  smithery:    { label: "开源平台", color: "#8b949e", bg: "rgba(139,148,158,0.1)" },
-};
-
-function PlatformChip({ platform }: { platform: SourcePlatform }) {
-  const cfg = PLATFORM_CONFIG[platform];
+function PlatformChip({ skill }: { skill: Skill }) {
+  const cfg = getSkillSourcePresentation(skill);
   return (
     <span
       style={{
@@ -29,7 +22,7 @@ function PlatformChip({ platform }: { platform: SourcePlatform }) {
         flexShrink: 0,
       }}
     >
-      {cfg.label}
+      {cfg.chipLabel}
     </span>
   );
 }
@@ -151,7 +144,7 @@ export default function SkillCard({ skill, compact = false }: SkillCardProps) {
             {skill.displayName}
           </h3>
           <div style={{ marginTop: 5 }}>
-            <PlatformChip platform={skill.sourcePlatform} />
+            <PlatformChip skill={skill} />
           </div>
         </div>
 

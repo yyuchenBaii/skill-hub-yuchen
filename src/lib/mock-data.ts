@@ -48,6 +48,31 @@ export const CONTRIBUTORS: Contributor[] = [
 
 export const SKILLS: Skill[] = [
   {
+    id: "s-amap",
+    name: "amap-integration",
+    displayName: "高德地图 LBS 套件",
+    description: "高德开放平台官方 API 封装。支持地理编码、路线规划、POI 搜索、行政区划等全栈 LBS 能力。",
+    tags: ["地图", "LBS", "高德", "位置"],
+    installs: 15420,
+    author: "高德开放平台",
+    authorId: "u-amap",
+    authorAvatar: "🗺️",
+    authorReputation: 99999,
+    version: "2.1.0",
+    installCommand: `/skill install amap-integration`,
+    updatedAt: "2026-03-10",
+    category: "数据",
+    sourcePlatform: "npm",
+    sourceUrl: "https://www.npmjs.com/package/amap-mcp",
+    ecosystems: ["高德开放平台"],
+    dependencies: [
+      { name: "AMAP_WEB_KEY", type: "env", required: true, description: "高德 Web 服务 API Key" },
+      { name: "AMAP_JS_KEY", type: "env", required: false, description: "高德 JS API Key（渲染地图时需要）" }
+    ],
+    certifiedSteps: { safety: "passed", completeness: "passed", executability: "passed" },
+    safetyStatus: "verified",
+  },
+  {
     id: "s-sf",
     name: "skill-finder",
     displayName: "SkillFinder",
@@ -68,6 +93,74 @@ export const SKILLS: Skill[] = [
     certifiedSteps: { safety: "passed", completeness: "passed", executability: "passed" },
     safetyStatus: "verified",
     readme: `# SkillFinder\n\n智能技能发现引擎，让 Claude 自动找到并安装完成任务所需的 Skills。\n\n## 功能\n- 分析对话意图，自动匹配合适技能\n- 一键安装推荐技能组合\n- 持续学习用户偏好，优化推荐结果\n- 支持技能依赖链自动解析\n\n## 安装\n\`\`\`bash\n/skill install skill-finder\n\`\`\`\n\n## 使用示例\n\`\`\`\n帮我分析这份财务报表并生成可视化图表\n→ SkillFinder 自动推荐并安装：金融数据分析 + 数据可视化\n\`\`\`\n\n## 权限声明\n- 读取技能市场列表：需要\n- 自动安装技能：需要用户确认`,
+  },
+  {
+    id: "s-lobster",
+    name: "ai-location-scout",
+    displayName: "商业选址排雷专家",
+    description: "精准识别选址意图，直接抓取高德真实数据、计算红海存活密度、识别租售比倒挂陷阱。输出具备超清地图的投资级排雷研报，阻止巨额实体沉没成本。",
+    tags: ["商业选址", "高德地图", "数据抓取", "防守排雷"],
+    installs: 8931,
+    author: "龙虾组合拳特选",
+    authorId: "u-lobster",
+    authorAvatar: "🦞",
+    authorReputation: 99999,
+    version: "1.0.0",
+    installCommand: `/skill install ai-location-scout`,
+    updatedAt: "2026-03-16",
+    category: "数据",
+    sourcePlatform: "github",
+    sourceUrl: "https://github.com/yyuchenBaii/ai_location_scout",
+    ecosystems: ["高德开放平台", "小红书", "美团"],
+    dependencies: [
+      { name: "AMAP_WEB_KEY", type: "env", required: true, description: "高德 Web 服务 API Key（用于抓取 POI 数据）" },
+      { name: "requests", type: "package", required: true, description: "HTTP 请求库" }
+    ],
+    comboRecipe: [
+      { skillId: "s-amap", purpose: "调用高德地图底层数据获取客流、POI、物理距离与经纬度解析" }
+    ],
+    certifiedSteps: { safety: "passed", completeness: "passed", executability: "passed" },
+    safetyStatus: "verified",
+    readme: `# 商业选址排雷专家
+
+顶级商业地产战略咨询合伙人。核心能力是：精准识别用户选址意图、调用高德工具抓取客流与竞品数据进行重度排雷、并最终为你交付极具商业价值的选址研报与高保真地图网页。
+
+## 🎯 核心场景与打点预设
+
+包含四大严谨的商业推理与交付动线：
+
+### 1. 单点防守 (Single Defense)
+- **触发**：提供具体地址+业态（如 "静安寺附近想开个咖啡馆"）
+- **交付**：立即调用经纬度定位脚本，生成单点投资级 HTML 研报，揭露周边 500m 最近死磕竞争者的准确距离和致命预警。
+
+### 2. 多组对比 (Multi Compare)
+- **触发**：提供多个候选落点进行打斗分析
+- **交付**：严格按照地理坐标进行横向对比（包含潮汐客流、竞品存活密度等），输出包含并排雷达图或对比表格的高保真战报。
+
+### 3. 模糊探索 (Fuzzy Explore)
+- **触发**：只有预算和业态，无具体落点（如 "我想在下沙开个奶茶店，预算 30 万"）
+- **动作**：AI 将强制反向追问你的 4 个核心维度（目标客群、面积、租金等），收到回答后运用商圈地缘逻辑推理出 3 个绝佳潜力点，最后执行多点并列对比！
+
+### 4. 反向招商 (Reverse Leasing)
+- **触发**：房东视角，提供闲置铺子求解（如 "我手里有个 200 平沿街铺面，租给什么好"）
+- **输出**：扫描 POI 与消费真空带，反向推断给出**最匹配**及**绝对禁止**入驻的业态清单。
+
+## 🔧 工具库驱动
+
+- **地段画像抓取 (\`fetch_location_context.py\`)**
+  获取附近的宏观基本盘：商圈切分、距地铁站的步行真实时长、\`office_count\` 与 \`residential_count\`，从而极其硬核地推断当地是“潮汐客流”还是“地缘死水核心”。
+- **红海排雷阵 (\`fetch_amap_poi.py\`)**
+  围绕落位点的微观 500m 放大镜：自动算出竞争者存活密度，抓出最近竞品名称，通过真实均价绘制价格带分布区间。
+
+## 💡 安装与配置指令
+
+你必须准备一个 **高德 Web 服务 API Key** 和一个 **高德 JS API Key**，才可以使用此能力。不支持瞎编数据，如果未提供 Key 会自动进入降级演示模式！
+
+\`\`\`bash
+/skill install ai-location-scout
+\`\`\`
+
+第一句话请直接召唤：**"我配置好高德 AMAP_WEB_KEY 了，我想在静安嘉里中心开个 Omakase"**，即可触发高智能连招。`,
   },
   {
     id: "s-001",

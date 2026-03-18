@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { STATS, FEATURED_SKILL_IDS, VISIBLE_SKILLS } from "@/lib/mock-data";
 import SkillCard from "@/components/SkillCard";
 import Pixellobster from "@/components/Pixellobster";
+import LobsterComboCard from "@/components/LobsterComboCard";
+import { Skill } from "@/lib/types";
 
 const AGENT_INSTALL_CMD = `帮我安装技能，命令行指令是 curl -sL https://openclawmp.cc/api/v1/install.sh | sh`;
 
@@ -126,8 +127,25 @@ function InlineStat({ value, label, color, tooltip }: { value: string; label: st
 }
 
 export default function HomePage() {
-  const featured = FEATURED_SKILL_IDS.map((id) => VISIBLE_SKILLS.find((s) => s.id === id)).filter(Boolean) as typeof VISIBLE_SKILLS;
-  const collectedSkillCount = STATS.verifiedCount + STATS.reviewedCount + STATS.basicCount;
+  const [activeTab, setActiveTab] = useState<"featured" | "combo">("featured");
+  const [customSkills] = useState<Skill[]>(() => {
+    if (typeof window === "undefined") return [];
+    const stored = localStorage.getItem("custom_skills");
+    if (!stored) return [];
+    try {
+      const parsed = JSON.parse(stored) as Skill[];
+      return parsed.filter((skill) => skill.safetyStatus === "verified");
+    } catch {
+      return [];
+    }
+  });
+
+  const featured = [
+    ...customSkills, 
+    ...FEATURED_SKILL_IDS.map((id) => VISIBLE_SKILLS.find((s) => s.id === id)).filter(Boolean) as typeof VISIBLE_SKILLS
+  ];
+  
+  const collectedSkillCount = STATS.verifiedCount + STATS.reviewedCount + STATS.basicCount + customSkills.length;
 
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px 80px" }}>
@@ -217,7 +235,7 @@ export default function HomePage() {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", paddingRight: 16 }}>
           <Pixellobster
             width={500}
-            height="auto"
+            height={500}
             aria-label="Pixel lobster"
             style={{ display: "block", maxWidth: "100%", height: "auto" }}
           />
@@ -274,19 +292,73 @@ export default function HomePage() {
         {/* Left */}
         <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
 
-          {/* Featured */}
+          {/* Featured or Combo Tab Header */}
           <section>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 600, color: "var(--text-primary)", letterSpacing: "-0.02em" }}>
-                精选技能
-              </h2>
-              <Link href="/explore" style={{ fontSize: 13, color: "var(--accent)" }}>查看全部 →</Link>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+              <div style={{ display: "flex", gap: 24, borderBottom: "1px solid var(--border)", paddingBottom: 8, width: "100%" }}>
+                <button
+                  onClick={() => setActiveTab("featured")}
+                  style={{
+                    fontSize: 16,
+                    fontWeight: activeTab === "featured" ? 700 : 500,
+                    color: activeTab === "featured" ? "var(--text-primary)" : "var(--text-muted)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    position: "relative",
+                  }}
+                >
+                  精选技能
+                  {activeTab === "featured" && (
+                    <div style={{ position: "absolute", bottom: -9, left: 0, right: 0, height: 2, backgroundColor: "var(--accent)" }} />
+                  )}
+                </button>
+                <button
+                  onClick={() => setActiveTab("combo")}
+                  style={{
+                    fontSize: 16,
+                    fontWeight: activeTab === "combo" ? 700 : 500,
+                    color: activeTab === "combo" ? "#4CAF82" : "var(--text-muted)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    position: "relative",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6
+                  }}
+                >
+                  <span style={{ fontSize: 18 }}>🦞</span> 龙虾组合拳
+                  {activeTab === "combo" && (
+                    <div style={{ position: "absolute", bottom: -9, left: 0, right: 0, height: 2, backgroundColor: "#4CAF82" }} />
+                  )}
+                </button>
+              </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              {featured.map((skill) => (
-                <SkillCard key={skill.id} skill={skill} />
-              ))}
-            </div>
+
+            {/* Tab Content Rendering */}
+            {activeTab === "featured" ? (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                {featured.map((skill) => (
+                  <SkillCard key={skill.id} skill={skill} />
+                ))}
+              </div>
+            ) : (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                {/* 龙虾组合拳卡牌区 */}
+                <LobsterComboCard />
+                
+                {/* 待解锁的卡牌槽位占位符 */}
+                <div style={{
+                  height: "100%", minHeight: 180, borderRadius: 10, border: "1px dashed var(--border)", 
+                  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+                  color: "var(--text-muted)", gap: 8, backgroundColor: "var(--bg-secondary)", opacity: 0.6
+                }}>
+                  <span style={{ fontSize: 24, opacity: 0.4 }}>🔒</span>
+                  <span style={{ fontSize: 12, fontWeight: 500 }}>敬请期待更多特选技能</span>
+                </div>
+              </div>
+            )}
           </section>
 
         </div>

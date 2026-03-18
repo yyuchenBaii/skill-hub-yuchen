@@ -4,16 +4,20 @@ import { use, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SKILLS, VISIBLE_SKILLS } from "@/lib/mock-data";
-import { SafetyStatus, CertStepStatus, SkillDependency, SourcePlatform } from "@/lib/types";
+import { SafetyStatus, CertStepStatus, SkillDependency, ComboRecipeItem, Skill } from "@/lib/types";
+import { getSkillSourcePresentation, normalizeSkillSource } from "@/lib/source-utils";
 import SkillCard from "@/components/SkillCard";
 
-const PLATFORM_CONFIG: Record<SourcePlatform, { label: string; color: string; bg: string }> = {
-  github:      { label: "开源平台", color: "#8b949e", bg: "rgba(139,148,158,0.1)" },
-  npm:         { label: "开源平台", color: "#8b949e", bg: "rgba(139,148,158,0.1)" },
-  pypi:        { label: "开源平台", color: "#8b949e", bg: "rgba(139,148,158,0.1)" },
-  huggingface: { label: "开源平台", color: "#8b949e", bg: "rgba(139,148,158,0.1)" },
-  smithery:    { label: "开源平台", color: "#8b949e", bg: "rgba(139,148,158,0.1)" },
-};
+function loadCustomSkills(): Skill[] {
+  if (typeof window === "undefined") return [];
+  const stored = localStorage.getItem("custom_skills");
+  if (!stored) return [];
+  try {
+    return JSON.parse(stored) as Skill[];
+  } catch {
+    return [];
+  }
+}
 
 function SimpleMarkdown({ content }: { content: string }) {
   const lines = content.split("\n");
@@ -218,12 +222,79 @@ function DependencyTree({ deps }: { deps: SkillDependency[] }) {
   );
 }
 
+function ComboRecipePanel({ recipe }: { recipe: ComboRecipeItem[] }) {
+  if (!recipe || recipe.length === 0) return null;
+
+  return (
+    <div style={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 12, overflow: "hidden" }}>
+      {/* Header */}
+      <div style={{ padding: "14px 16px 12px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>依赖的 Skill</span>
+      </div>
+
+      {/* Recipe List */}
+      <div style={{ padding: "16px", display: "flex", flexDirection: "column", gap: 12 }}>
+        {recipe.map((item) => {
+          const matchedSkill = SKILLS.find(s => s.id === item.skillId);
+          if (!matchedSkill) return null;
+
+          return (
+            <div key={item.skillId} style={{ display: "flex", flexDirection: "column", gap: 8, backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-light)", padding: "12px", borderRadius: 8 }}>
+              
+              {/* Top: Skill Identity */}
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                {matchedSkill.authorAvatar ? (
+                  <div style={{ width: 24, height: 24, borderRadius: "50%", backgroundColor: "var(--bg-card)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>
+                    {matchedSkill.authorAvatar}
+                  </div>
+                ) : (
+                  <div style={{ width: 24, height: 24, borderRadius: "50%", backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: "bold", color: "var(--text-primary)" }}>
+                    {matchedSkill.displayName.charAt(0)}
+                  </div>
+                )}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{matchedSkill.displayName}</div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{matchedSkill.category} · v{matchedSkill.version}</div>
+                </div>
+                <Link href={`/skills/${matchedSkill.id}`} style={{
+                  fontSize: 11, fontWeight: 500, color: "var(--text-secondary)", textDecoration: "none",
+                  backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", padding: "4px 8px", borderRadius: 6
+                }}>查看</Link>
+              </div>
+
+              {/* Bottom: Purpose */}
+              {item.purpose && (
+                <div style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.4 }}>
+                  {item.purpose}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function SkillDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const skill = SKILLS.find((s) => s.id === id);
-  if (!skill) notFound();
+  const [skill] = useState<Skill | undefined>(() => SKILLS.find((entry) => entry.id === id) ?? loadCustomSkills().find((entry) => entry.id === id));
 
-  const related = VISIBLE_SKILLS.filter((s) => s.id !== skill.id && s.category === skill.category).slice(0, 3);
+  if (!skill) {
+    if (typeof window === "undefined") {
+      // Return a sleek loading skeleton before hydration gives us localStorage
+      return (
+        <div style={{ maxWidth: 1000, margin: "0 auto", padding: "40px 24px", minHeight: "calc(100vh - 56px)", display: "flex", flexDirection: "column", gap: 32 }}>
+          <div style={{ width: "60%", height: 40, backgroundColor: "var(--bg-card)", borderRadius: 8, animation: "pulse 1.5s infinite" }} />
+          <div style={{ width: "100%", height: 200, backgroundColor: "var(--bg-card)", borderRadius: 12, animation: "pulse 1.5s infinite" }} />
+        </div>
+      );
+    }
+    return notFound();
+  }
+
+  const related = [...VISIBLE_SKILLS, ...loadCustomSkills()]
+    .filter((s) => s.id !== skill.id && s.category === skill.category).slice(0, 3);
 
   const defaultReadme = `# ${skill.displayName}\n\n${skill.description}\n\n## 安装\n\`\`\`bash\n${skill.installCommand}\n\`\`\`\n\n## 功能\n- 功能描述 1\n- 功能描述 2\n- 功能描述 3\n\n## 使用示例\n\`\`\`\n示例指令或代码\n\`\`\`\n\n## 权限声明\n- 请查阅技能文档了解所需权限\n\n## 作者\n${skill.author} · 信誉 ${skill.authorReputation.toLocaleString()}`;
 
@@ -237,15 +308,17 @@ export default function SkillDetailPage({ params }: { params: Promise<{ id: stri
     { author: "林晓薇", avatar: "林", time: "1天前",  body: "用了一周，稳定性不错，推荐！" },
     { author: "张远航", avatar: "张", time: "3天前",  body: "安装很顺畅，期待后续支持更多场景。" },
   ];
+  const sourceInfo = getSkillSourcePresentation(skill);
+  const source = normalizeSkillSource(skill);
 
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const [activeTab, setActiveTab] = useState<"overview" | "files" | "deps" | "comments">("overview");
   const deps = skill.dependencies ?? [];
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  const [mode, setMode] = useState<"human" | "agent">("human");
+  const [, setMode] = useState<"human" | "agent">("human");
   const bundleSkillFinder = false;
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [, setCopiedId] = useState<string | null>(null);
 
   const isSkillFinder = skill.name === "skill-finder";
   const CLI_INSTALL_CMD = `curl -fsSL https://skillhub-1251783334.cos.ap-guangzhou.myqcloud.com/install/skillhub.sh | sh`;
@@ -503,6 +576,9 @@ export default function SkillDetailPage({ params }: { params: Promise<{ id: stri
         {/* ── Right sidebar ── */}
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
+          {/* Combo Recipe Panel (only for composite skills) */}
+          {skill.comboRecipe && <ComboRecipePanel recipe={skill.comboRecipe} />}
+
           {/* Safety panel */}
           <SafetyPanel skill={skill} />
 
@@ -520,23 +596,64 @@ export default function SkillDetailPage({ params }: { params: Promise<{ id: stri
               </div>
             ))}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>来源平台</span>
-              <a
-                href={skill.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ textDecoration: "none" }}
-              >
-                <span style={{
-                  fontSize: 11, fontWeight: 600,
-                  color: PLATFORM_CONFIG[skill.sourcePlatform].color,
-                  backgroundColor: PLATFORM_CONFIG[skill.sourcePlatform].bg,
-                  padding: "2px 8px", borderRadius: 4,
-                }}>
-                  {PLATFORM_CONFIG[skill.sourcePlatform].label}
-                </span>
-              </a>
+              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>来源方式</span>
+              <span style={{
+                fontSize: 11,
+                fontWeight: 600,
+                color: sourceInfo.chipColor,
+                backgroundColor: sourceInfo.chipBg,
+                padding: "2px 8px",
+                borderRadius: 4,
+              }}>
+                {sourceInfo.chipLabel}
+              </span>
             </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>来源类型</span>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500, textAlign: "right", lineHeight: 1.5 }}>
+                {sourceInfo.typeLabel}
+              </span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>来源说明</span>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500, textAlign: "right", lineHeight: 1.5 }}>
+                {sourceInfo.summary}
+              </span>
+            </div>
+            {sourceInfo.fileSummary && (
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>文件登记</span>
+                <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>
+                  {sourceInfo.fileSummary}
+                </span>
+              </div>
+            )}
+            {sourceInfo.href && (
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>来源链接</span>
+                <a
+                  href={sourceInfo.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontSize: 12, color: sourceInfo.chipColor, textDecoration: "none", fontWeight: 600 }}
+                >
+                  {sourceInfo.hrefLabel ?? "查看来源"}
+                </a>
+              </div>
+            )}
+            {source.type === "local_upload" && source.files && source.files.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 4, borderTop: "1px solid var(--border-light)" }}>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>已登记文件</span>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {source.files.slice(0, 4).map((file) => (
+                    <div key={file.name} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, color: "var(--text-secondary)" }}>
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{file.name}</span>
+                      <span style={{ color: "var(--text-muted)", flexShrink: 0 }}>{(file.size / 1024).toFixed(1)} KB</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Related */}

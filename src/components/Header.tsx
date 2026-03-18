@@ -37,7 +37,7 @@ export default function Header() {
         <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           <Pixellobster
             width={28}
-            height="auto"
+            height={28}
             aria-label="Pixel lobster logo"
             style={{ display: "block", width: 28, height: "auto", flexShrink: 0 }}
           />
@@ -100,6 +100,33 @@ export default function Header() {
             </span>
           </Link>
         </nav>
+
+        {/* Action: Publish Skill */}
+        <Link
+          href="/publish"
+          style={{
+            display: "flex", alignItems: "center", gap: 6,
+            marginLeft: "auto", padding: "6px 14px", borderRadius: 8,
+            backgroundColor: "var(--accent)", color: "var(--bg-card)",
+            fontSize: 13, fontWeight: 600, textDecoration: "none",
+            boxShadow: "0 0 12px rgba(76,175,130,0.3)",
+            transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLAnchorElement).style.transform = "translateY(-1px)";
+            (e.currentTarget as HTMLAnchorElement).style.boxShadow = "0 4px 16px rgba(76,175,130,0.4)";
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLAnchorElement).style.transform = "translateY(0)";
+            (e.currentTarget as HTMLAnchorElement).style.boxShadow = "0 0 12px rgba(76,175,130,0.3)";
+          }}
+        >
+          <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          发布框架
+        </Link>
 
         {/* My Agent */}
         <Link

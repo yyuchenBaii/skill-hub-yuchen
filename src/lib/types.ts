@@ -1,4 +1,5 @@
-export type SourcePlatform = "github" | "npm" | "pypi" | "huggingface" | "smithery";
+export type SourcePlatform = "github" | "npm" | "pypi" | "huggingface" | "smithery" | "remote" | "local";
+export type SkillSourceType = "github_repo" | "package_registry" | "remote_zip" | "local_upload";
 
 export type CertStepStatus = "passed" | "pending" | "failed";
 
@@ -27,6 +28,28 @@ export interface SkillDependency {
   default?: string;
 }
 
+export interface ComboRecipeItem {
+  skillId: string;
+  purpose: string; // 描述这个底座技能在当前组合拳中的作用
+}
+
+export interface LocalSkillFile {
+  name: string;
+  size: number;
+}
+
+export interface SkillSource {
+  type: SkillSourceType;
+  platform: SourcePlatform;
+  url?: string;
+  branch?: string;
+  subdirectory?: string;
+  packageName?: string;
+  packageVersion?: string;
+  files?: LocalSkillFile[];
+  notes?: string;
+}
+
 export interface Skill {
   id: string;
   name: string;
@@ -45,8 +68,10 @@ export interface Skill {
   readme?: string;
   sourcePlatform: SourcePlatform;
   sourceUrl: string;
+  source?: SkillSource;
   ecosystems: string[];  // 对接的生态平台，如飞书、小红书、GitHub
   dependencies?: SkillDependency[];
+  comboRecipe?: ComboRecipeItem[]; // 如果是组合拳技能，展示其底层由哪些能力拼装而成
   certifiedSteps: CertifiedSteps;
   safetyStatus: SafetyStatus; // derived from certifiedSteps for filtering
 }
